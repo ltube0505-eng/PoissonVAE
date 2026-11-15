@@ -176,6 +176,7 @@ class ConfigPoisVAE(ConfigVAE):
 			indicator_approx: str = 'sigmoid',
 			exc_only: bool = False,
 			hard_fwd: bool = False,
+			poisson_gradient_estimator: str = 'cts',
 			**kwargs,
 	):
 		assert prior_log_dist in _LOG_DIST_CHOICES, \
@@ -184,7 +185,10 @@ class ConfigPoisVAE(ConfigVAE):
 		self.prior_log_dist = prior_log_dist
 		self.prior_clamp = prior_clamp
 		self.exc_only = exc_only
-		self.hard_fwd = hard_fwd
+		if poisson_gradient_estimator not in ('cts', 'identity_ste'):
+			raise ValueError(f"Unknown Poisson gradient estimator: {poisson_gradient_estimator}")
+		self.poisson_gradient_estimator = poisson_gradient_estimator
+		self.hard_fwd = hard_fwd or poisson_gradient_estimator == 'identity_ste'
 		super(ConfigPoisVAE, self).__init__(
 			**kwargs)
 
@@ -198,7 +202,9 @@ class ConfigPoisVAE(ConfigVAE):
 			str(self.prior_log_dist),
 			f"c({self.prior_clamp:0.2g})",
 		]
-		if self.hard_fwd:
+		if getattr(self, 'poisson_gradient_estimator', 'cts') == 'identity_ste':
+			special_name += ['identity-ste']
+		elif self.hard_fwd:
 			special_name += ['hard']
 		if self.exc_only:
 			special_name += ['exc']

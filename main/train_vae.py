@@ -955,6 +955,12 @@ def _setup_args() -> argparse.Namespace:
 		type=true_fn,
 	)
 	parser.add_argument(
+		"--poisson_gradient_estimator",
+		choices=('cts', 'identity_ste'),
+		default='cts',
+		help='Poisson gradient estimator: CTS or hard counts with unit rate gradient',
+	)
+	parser.add_argument(
 		"--exc_only",
 		help='only excitation?',
 		default=False,
@@ -1172,7 +1178,12 @@ def _setup_args() -> argparse.Namespace:
 		help="Disable wandb logging",
 	)
 
-	return parser.parse_args()
+	args = parser.parse_args()
+	if args.poisson_gradient_estimator == 'identity_ste' and (
+			args.model != 'poisson' or args.method != 'mc'):
+		parser.error(
+			'--poisson_gradient_estimator identity_ste requires the poisson model and --method mc')
+	return args
 
 
 def _main():

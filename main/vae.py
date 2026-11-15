@@ -385,7 +385,10 @@ class PoissonVAE(BaseVAE):
 		# infer
 		dist, log_dr = self.infer(x)
 		# sample
-		spks = dist.rsample(hard=self.cfg.hard_fwd)
+		spks = dist.rsample(
+			hard=self.cfg.hard_fwd,
+			identity_ste=getattr(self.cfg, 'poisson_gradient_estimator', 'cts') == 'identity_ste',
+		)
 		# decode
 		y = self.decode(spks)
 		return dist, log_dr, spks, y
