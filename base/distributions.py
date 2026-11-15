@@ -49,13 +49,9 @@ class Poisson:
 	# noinspection PyTypeChecker
 	def rsample(self, hard: bool = False, *, identity_ste: bool = False):
 		if identity_ste:
-			if self.temp == 0.0:
-				z_hard = self.sample()
-			else:
-				times = self._exp.sample((self.n_exp,)).cumsum(dim=0)
-				z_hard = (times < 1.0).sum(0)
-			# Retain the hard count and pass the upstream gradient to rate.
-			return z_hard.to(dtype=self.rate.dtype) + (self.rate - self.rate.detach())
+			rate_detached = self.rate.detach()
+			z = torch.poisson(rate_detached)
+			return z + (self.rate - rate_detached)
 
 		if self.temp == 0.0:
 			return self.sample()
